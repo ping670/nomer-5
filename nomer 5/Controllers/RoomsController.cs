@@ -1,51 +1,37 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using nomer_5.Data;
 using nomer_5.Models;
+using nomer_5.Services;
 
 namespace nomer_5.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class RoomsController(AppDbContext context) : ControllerBase
+public class RoomsController(IRoomService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Room>>> GetAll() => await context.Rooms.ToListAsync();
+    public async Task<ActionResult<IEnumerable<Room>>> GetAll() => Ok(await service.GetAllAsync());
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Room>> GetById(int id)
-    {
-        var item = await context.Rooms.FindAsync(id);
-        return item is null ? NotFound() : Ok(item);
-    }
+    public async Task<ActionResult<Room>> GetById(int id) => Ok(await service.GetByIdAsync(id));
 
     [HttpPost]
     public async Task<ActionResult<Room>> Create(Room item)
     {
-        context.Rooms.Add(item);
-        await context.SaveChangesAsync();
+        await service.CreateAsync(item);
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
     }
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, Room item)
     {
-        if (id != item.Id) return BadRequest("Route id and payload id do not match.");
-        if (!await context.Rooms.AnyAsync(x => x.Id == id)) return NotFound();
-
-        context.Entry(item).State = EntityState.Modified;
-        await context.SaveChangesAsync();
+        await service.UpdateAsync(id, item);
         return NoContent();
     }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var item = await context.Rooms.FindAsync(id);
-        if (item is null) return NotFound();
-
-        context.Rooms.Remove(item);
-        await context.SaveChangesAsync();
+        await service.DeactivateAsync(id);
         return NoContent();
     }
 }

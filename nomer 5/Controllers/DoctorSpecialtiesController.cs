@@ -1,52 +1,37 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using nomer_5.Data;
 using nomer_5.Models;
+using nomer_5.Services;
 
 namespace nomer_5.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class DoctorSpecialtiesController(AppDbContext context) : ControllerBase
+public class DoctorSpecialtiesController(IDoctorSpecialtyService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<DoctorSpecialty>>> GetAll() =>
-        await context.DoctorSpecialties.Include(x => x.Doctor).Include(x => x.Specialty).ToListAsync();
+    public async Task<ActionResult<IEnumerable<DoctorSpecialty>>> GetAll() => Ok(await service.GetAllAsync());
 
     [HttpGet("{doctorId:int}/{specialtyId:int}")]
-    public async Task<ActionResult<DoctorSpecialty>> GetById(int doctorId, int specialtyId)
-    {
-        var item = await context.DoctorSpecialties.FindAsync(doctorId, specialtyId);
-        return item is null ? NotFound() : Ok(item);
-    }
+    public async Task<ActionResult<DoctorSpecialty>> GetById(int doctorId, int specialtyId) => Ok(await service.GetByIdAsync(doctorId, specialtyId));
 
     [HttpPost]
     public async Task<ActionResult<DoctorSpecialty>> Create(DoctorSpecialty item)
     {
-        context.DoctorSpecialties.Add(item);
-        await context.SaveChangesAsync();
+        await service.CreateAsync(item);
         return CreatedAtAction(nameof(GetById), new { doctorId = item.DoctorId, specialtyId = item.SpecialtyId }, item);
     }
 
     [HttpPut("{doctorId:int}/{specialtyId:int}")]
     public async Task<IActionResult> Update(int doctorId, int specialtyId, DoctorSpecialty item)
     {
-        if (doctorId != item.DoctorId || specialtyId != item.SpecialtyId) return BadRequest("Route and payload keys do not match.");
-        if (!await context.DoctorSpecialties.AnyAsync(x => x.DoctorId == doctorId && x.SpecialtyId == specialtyId)) return NotFound();
-
-        context.Entry(item).State = EntityState.Modified;
-        await context.SaveChangesAsync();
+        await service.UpdateAsync(doctorId, specialtyId, item);
         return NoContent();
     }
 
     [HttpDelete("{doctorId:int}/{specialtyId:int}")]
     public async Task<IActionResult> Delete(int doctorId, int specialtyId)
     {
-        var item = await context.DoctorSpecialties.FindAsync(doctorId, specialtyId);
-        if (item is null) return NotFound();
-
-        context.DoctorSpecialties.Remove(item);
-        await context.SaveChangesAsync();
+        await service.DeleteAsync(doctorId, specialtyId);
         return NoContent();
     }
 }
